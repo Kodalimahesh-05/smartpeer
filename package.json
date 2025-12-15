@@ -1,0 +1,21 @@
+{
+  "name": "student-microteach-web",
+  "version": "1.0.0",
+  "description": "A peer-to-peer learning platform where students can teach and learn from each other through short video explanations.",
+  "main": "index.html",
+  "scripts": {
+    "start": "live-server"
+  },
+  "keywords": [
+    "education",
+    "learning",
+    "peer-to-peer",
+    "micro-teaching"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "live-server": "^1.2.1"
+  }
+}

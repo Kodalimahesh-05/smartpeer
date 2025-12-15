@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Smart Peer — Student-to-Student Micro-Teaching App</title>
+
+    <style>
+        :root{
+            --accent-1: #2b8cff;
+            --accent-2: #6a5cff;
+            --bg: #f4f7fb;
+            --card: #ffffff;
+            --muted: #6b7280;
+            --radius: 12px;
+            --shadow-1: 0 6px 22px rgba(16,24,40,0.08);
+            --shadow-2: 0 3px 8px rgba(16,24,40,0.06);
+        }
+
+        html,body { height:100%; }
+        body {
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+            margin: 0;
+            background: linear-gradient(180deg, var(--bg), #eef4ff 60%);
+            color: #0f172a;
+        }
+
+        /* ensure page content doesn't get hidden behind fixed footer */
+        .main-wrapper { padding-bottom: 110px; } /* reserve space for footer */
+
+        /* make login logo use the provided image and scale nicely */
+        .brand .logo img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 12px; }
+
+        /* --- Login page (separate) --- */
+        #loginPage {
+            min-height:100vh;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:40px;
+            background: linear-gradient(180deg, rgba(43,140,255,0.06), rgba(106,92,255,0.03));
+        }
+        .login-card {
+            width:980px;
+            max-width:100%;
+            display:grid;
+            grid-template-columns: 360px 1fr;
+            gap:20px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.98), #fff);
+            border-radius:16px;
+            padding:28px;
+            box-shadow: var(--shadow-1);
+            border: 1px solid rgba(15,23,42,0.04);
+        }
+        .login-side {
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            align-items:flex-start;
+            justify-content:center;
+            padding:12px 6px;
+        }
+        .brand {
+            display:flex;
+            gap:12px;
+            align-items:center;
+        }
+        .brand .logo {
+            width:68px;
+            height:68px;
+            border-radius:12px;
+            /* remove background border/lines and shadow so image shows cleanly */
+            background: transparent;
+            box-shadow: none;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            font-weight:800;
+            font-size:20px;
+        }
+        /* ensure logo image is fully visible (no cropping) */
+        .logo {
+            /* remove any padding/border so the image is not framed */
+            padding: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            overflow: visible;
+        }
+        .logo img, .brand .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* show entire image without cropping */
+            display: block;
+            border-radius: 0; /* image's own corners preserved */
+            background: transparent;
+        }
+        .brand h1 { margin:0;font-size:20px;line-height:1;color:#081126; }
+        .brand p { margin:0;font-size:13px;color:var(--muted); }
+
+        .auth-cta { margin-top:8px;color:var(--muted);font-size:14px; }
+        .hero-illustration { width:100%; height:140px; border-radius:10px; background: linear-gradient(135deg,var(--accent-1),var(--accent-2)); box-shadow: 0 10px 40px rgba(43,140,255,0.08); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:18px; }
+
+        .login-form { padding:8px 6px; display:flex; flex-direction:column; gap:10px; justify-content:center; }
+        .login-form h2 { margin:0 0 4px 0; font-size:20px; color:#081126; }
+        .muted { color:var(--muted); font-size:13px; }
+        label { display:block; margin-bottom:6px; font-size:13px; color:#122028; }
+        input[type="text"], input[type="email"], input[type="password"], select {
+            width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(15,23,42,0.06); background:#fff; font-size:14px; box-sizing:border-box;
+        }
+        .actions { display:flex; gap:8px; margin-top:6px; }
+        button.primary { padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:700; background: linear-gradient(90deg,var(--accent-1),var(--accent-2)); color:white; }
+        button.ghost { padding:10px 14px; border-radius:10px; border:1px solid rgba(43,140,255,0.12); background:transparent; color:var(--accent-1); font-weight:600; }
+        button.secondary { padding:10px 14px; border-radius:10px; background:#eef2ff; color:var(--accent-2); border:1px solid rgba(106,92,255,0.06); font-weight:600; }
+
+        /* --- App layout (hidden while logged out) --- */
+        .site-header {
+            max-width:1200px;
+            margin: 24px auto 12px;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:16px;
+            padding: 0 24px;
+        }
+        .branding { display:flex; align-items:center; gap:12px; }
+        .logo { width:54px; height:54px; border-radius:10px; overflow:hidden; background: linear-gradient(135deg,var(--accent-1),var(--accent-2)); display:flex; align-items:center; justify-content:center; }
+        .site-title { font-weight:700; font-size:20px; color: #081126; }
+        .site-sub { font-size:13px; color:var(--muted); margin-top:3px; }
+
+        .nav {
+            display:flex;
+            gap:10px;
+            align-items:center;
+        }
+        .nav button {
+            padding:8px 12px;
+            border-radius:10px;
+            border:none;
+            cursor:pointer;
+            font-weight:600;
+            background:transparent;
+            color:var(--muted);
+        }
+        .nav button.active { background:linear-gradient(90deg,var(--accent-1),var(--accent-2)); color:#fff; box-shadow:var(--shadow-2); }
+
+        .user-info {
+            position:fixed;
+            right:20px;
+            top:20px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0.85));
+            border-radius:999px;
+            padding:6px 8px;
+            display:flex;
+            align-items:center;
+            gap:10px;
+            box-shadow:var(--shadow-1);
+            z-index:1100;
+        }
+        .avatar { width:46px; height:46px; border-radius:10px; background: linear-gradient(135deg,var(--accent-1),var(--accent-2)); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; cursor:pointer; }
+
+        .main-wrapper { max-width:1200px; margin: 18px auto; display:block; padding: 0 24px; }
+        .card { background:var(--card); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow-1); border:1px solid rgba(15,23,42,0.03); }
+        .container { display:grid; grid-template-columns: 360px 1fr; gap:20px; }
+
+        .search-bar { display:flex; gap:8px; }
+        .search-bar input { flex:1; padding:10px; border-radius:10px; border:1px solid rgba(15,23,42,0.06); }
+
+        .feed .explanation { margin:12px 0; padding:14px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.92)); box-shadow:var(--shadow-2); border:1px solid rgba(12,18,30,0.03); }
+        .explanation video { border-radius:8px; display:block; width:100%; max-width:720px; margin-top:10px; background:#000; }
+        .uploader { font-weight:700; color:#081126; cursor:pointer; }
+        .badge { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background:#f1f5f9; color:#0f172a; font-size:13px; }
+
+        /* controls inside each explanation */
+        .ex-controls { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+        .ex-controls button { padding:8px 10px; border-radius:8px; border:none; cursor:pointer; font-weight:600; }
+        .btn-visibility { background:#fff; border:1px solid rgba(15,23,42,0.06); color:var(--accent-2); }
+        .btn-delete { background:#fff7f7; border:1px solid rgba(239,68,68,0.12); color:#b91c1c; }
+
+        .hidden { display:none; }
+
+        @media (max-width:980px){
+            .login-card { grid-template-columns: 1fr; }
+            .container { grid-template-columns: 1fr; padding: 0 12px; }
+            .user-info { right:12px; top:12px; }
+        }
+
+        /* Mobile-first improvements and tighter breakpoints */
+        @media (max-width:640px) {
+            /* Page padding + footer reserve */
+            body { padding: 12px 8px; }
+            .main-wrapper { padding-bottom: 140px; }
+
+            /* place profile avatar just above the fixed footer on small screens */
+            .user-info {
+                right: auto;
+                left: 12px;
+                top: auto;
+                bottom: 76px; /* sits just above footer; adjust if footer height changes */
+                /* keep it above most content but below modals */
+                z-index: 1250;
+            }
+
+            /* slightly smaller avatar for mobile */
+            .user-info .avatar, .avatar { width:40px; height:40px; font-size:13px; }
+
+            /* Login card stacks, tighter spacing */
+            .login-card {
+                width: 100%;
+                grid-template-columns: 1fr;
+                padding: 18px;
+                gap: 12px;
+                border-radius: 12px;
+            }
+            .login-side { padding: 8px 0; align-items:center; text-align:center; }
+            .brand { justify-content:center; gap:10px; }
+            .brand .logo { width:92px; height:92px; }
+            .brand h1 { font-size:18px; }
+            .hero-illustration { height:110px; font-size:16px; }
+
+            /* Form inputs full width and touch-friendly */
+            .login-form { padding:6px; gap:8px; }
+            input[type="email"], input[type="password"], input[type="text"], select {
+                font-size:15px; padding:12px;
+            }
+            .actions { flex-direction:column; gap:10px; }
+            .actions button { width:100%; }
+
+            /* Header / nav adjustments (when visible) */
+            .site-header { padding: 8px 12px; margin: 12px auto; }
+            .branding .logo { width:52px; height:52px; }
+            .site-title { font-size:16px; }
+            .nav { gap:6px; }
+            .nav button { padding:8px 10px; font-size:14px; }
+
+            /* Main layout stacks and card spacing */
+            .container { grid-template-columns: 1fr; gap:12px; }
+            .card { padding:14px; border-radius:10px; }
+
+            /* Video responsiveness */
+            .explanation video { width:100% !important; height:auto !important; max-width:100%; }
+
+            /* Controls and badges scale down */
+            .badge { font-size:12px; padding:6px 8px; }
+            .ex-controls { gap:6px; }
+            .btn-visibility, .btn-delete { padding:8px 10px; font-size:13px; }
+
+            /* Avatar smaller */
+            /* (already adjusted above) */
+
+            /* Footer spacing */
+            .app-footer { padding:10px 8px; font-size:12px; }
+        }
+
+        /* Very small screens (phones in portrait) */
+        @media (max-width:380px) {
+            .brand .logo { width:76px; height:76px; }
+            .hero-illustration { height:90px; font-size:14px; }
+            .login-card { padding:12px; gap:10px; }
+            .actions button { padding:10px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==== Separate attractive Login Page ==== -->
+<div id="loginPage" aria-hidden="false">
+    <div class="login-card" role="region" aria-label="Login">
+        <div class="login-side">
+            <div class="brand">
+                <div class="logo" aria-hidden="true"><img src="smartpeer.jpeg" alt="Smart Peer logo" style="width:100%;height:100%;object-fit:cover;border-radius:10px" onerror="this.style.display='none'"></div>
+                <div>
+                    <h1>Smart Peer</h1>
+                    <p class="muted">Learn from peers — create short explanations</p>
+                </div>
+            </div>
+
+            <div class="hero-illustration">Share · Learn · Grow</div>
+
+            <div class="auth-cta muted">Create an account to upload videos and earn teaching awards. No server required — demo saves data locally.</div>
+        </div>
+
+        <div class="login-form card" aria-hidden="false">
+            <h2 id="authTitle">Student Login</h2>
+
+            <div id="authForms" style="width:100%">
+                <div id="loginForm">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" placeholder="you@student.edu">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter password">
+                    <div class="actions" style="margin-top:8px">
+                        <button id="loginBtn" class="primary">Login</button>
+                        <button id="showSignup" class="ghost">Create account</button>
+                    </div>
+                    <div style="margin-top:12px;color:var(--muted);font-size:13px">Demo only — credentials stored locally.</div>
+                </div>
+
+                <div id="signupForm" class="hidden">
+                    <label for="signupEmail">Email</label>
+                    <input type="email" id="signupEmail" placeholder="you@student.edu">
+                    <label for="signupPassword">Password</label>
+                    <input type="password" id="signupPassword" placeholder="Min 6 characters">
+                    <label for="signupPassword2">Confirm Password</label>
+                    <input type="password" id="signupPassword2" placeholder="Repeat password">
+                    <div class="actions" style="margin-top:8px">
+                        <button id="createAccountBtn" class="primary">Sign up</button>
+                        <button id="showLogin" class="ghost">Back</button>
+                    </div>
+                </div>
+
+                <div id="profileForm" class="hidden" style="margin-top:12px">
+                    <h3 style="margin:0 0 10px">Complete your profile</h3>
+                    <input type="email" id="profileEmail" readonly class="hidden">
+                    <label for="profileCourse">Course</label>
+                    <input type="text" id="profileCourse" placeholder="E.g., B.Tech">
+                    <label for="profileYear">Year</label>
+                    <select id="profileYear"><option value="">Select year</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+                    <label for="profileBranch">Branch</label>
+                    <input type="text" id="profileBranch" placeholder="E.g., Computer Science">
+                    <div class="actions" style="margin-top:8px">
+                        <button id="saveProfileBtn" class="primary">Save & Continue</button>
+                        <button id="cancelProfileBtn" class="ghost">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==== App header + pages (hidden while logged out) ==== -->
+<header class="site-header" style="display:none">
+    <div class="branding">
+        <div class="logo"><img src="smartpeer.jpeg" alt="Smart Peer logo" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"></div>
+        <div>
+            <div class="site-title">Smart Peer</div>
+            <div class="site-sub">Peer micro-teaching — short, focused explanations</div>
+        </div>
+    </div>
+
+    <div class="nav" id="topNav">
+        <button id="navHome" class="active">Home</button>
+        <button id="navUpload">Upload</button>
+    </div>
+</header>
+
+<div id="userPanel" class="user-info hidden" title="Click to view profile">
+    <div id="profileAvatar" class="avatar" aria-label="Profile avatar"></div>
+</div>
+
+<main class="main-wrapper" style="display:none">
+    <div class="container" id="mainContainer">
+        <div>
+            <!-- placeholder column (kept for layout) -->
+            <div id="leftCard" class="card" style="margin-bottom:16px">
+                <div style="font-weight:700">Account</div>
+                <div class="muted" id="accountInfo" style="margin-top:8px">Login to access uploads & profile.</div>
+            </div>
+        </div>
+
+        <!-- Home section (feed + search) -->
+        <div id="homeSection">
+            <div class="card" style="margin-bottom:12px">
+                <div style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+                    <div>
+                        <div style="font-weight:700">Explanations</div>
+                        <div style="font-size:13px;color:var(--muted)">Browse public videos from peers.</div>
+                    </div>
+                    <div style="min-width:320px">
+                        <div class="search-bar" style="margin:0">
+                            <input type="text" id="searchInput" placeholder="Search by title, uploader, course, branch...">
+                            <button id="searchBtn" class="secondary">Search</button>
+                            <button id="clearSearch" class="ghost">Clear</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="explanationContainer"></div>
+        </div>
+    </div>
+
+    <!-- Upload is a separate page -->
+    <div id="uploadPage" class="hidden" style="margin-top:18px">
+        <div class="card" style="max-width:880px; margin:0 auto;">
+            <h2>Upload Explanation</h2>
+            <label for="videoTitle">Title</label>
+            <input type="text" id="videoTitle" placeholder="Short descriptive title">
+            <div style="margin:8px 0;">
+                <label><input type="checkbox" id="videoPublic" checked> Public (visible to others)</label>
+            </div>
+            <input type="file" id="videoUpload" accept="video/*" style="display:block;margin-top:8px">
+            <div class="progress-wrap" id="progressWrap" style="display:none;margin-top:10px">
+                <div style="flex:1"><div class="progress" style="width:100%;height:10px;background:#f1f5f9;border-radius:8px;overflow:hidden"><i id="progressBar" style="display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));transition:width .12s linear"></i></div></div>
+                <div id="progressPercent" style="min-width:48px;text-align:right;font-size:13px;color:#0f172a">0%</div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+                <button id="uploadButton" class="primary">Upload Video</button>
+                <button id="uploadCancel" class="secondary">Cancel</button>
+            </div>
+            <div style="margin-top:10px;color:var(--muted);font-size:13px">Videos stored in IndexedDB (demo). Max 150MB.</div>
+        </div>
+    </div>
+</main>
+
+<!-- profile modal -->
+<div id="profileModalBackdrop" class="hidden">
+    <div class="card" style="width:420px;max-width:calc(100% - 32px);margin:60px auto">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+            <div id="modalAvatar" class="avatar" style="width:48px;height:48px;border-radius:8px"></div>
+            <div>
+                <h3 id="modalName" style="margin:0;font-size:16px"></h3>
+                <div id="modalEmail" style="font-size:13px;color:var(--muted)"></div>
+            </div>
+        </div>
+        <div class="line" id="modalCourse"></div>
+        <div class="line" id="modalBranch"></div>
+        <div class="line" id="modalYear"></div>
+        <div class="line" id="modalPrefs"></div>
+        <div class="line" id="modalAward" style="font-weight:700;margin-top:8px"></div>
+        <div style="text-align:right;margin-top:12px;">
+            <button id="closeModalBtn" class="ghost">Close</button>
+            <button id="modalLogoutBtn" class="secondary" style="margin-left:8px">Logout</button>
+        </div>
+    </div>
+</div>
+
+<footer id="siteFooter" class="app-footer" aria-hidden="false">
+    <div style="max-width:1200px;margin:0 auto;color:var(--muted);font-size:13px;text-align:center;padding:12px 20px;">
+        © <strong>Smart Peer</strong> — local demo.
+    </div>
+</footer>
+
+<style>
+    /* fixed footer */
+    .app-footer{
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(250,250,255,0.98));
+        border-top: 1px solid rgba(15,23,42,0.04);
+        box-shadow: 0 -6px 18px rgba(16,24,40,0.04);
+        z-index: 1200;
+    }
+</style>
+
+<script>
+    // --- elements / nav ---
+    const loginPage = document.getElementById('loginPage');
+    const headerEl = document.querySelector('.site-header');
+    const mainWrapper = document.querySelector('.main-wrapper');
+    const navHome = document.getElementById('navHome');
+    const navUpload = document.getElementById('navUpload');
+    const topNav = document.getElementById('topNav');
+    const mainContainer = document.getElementById('mainContainer');
+    const homeSection = document.getElementById('homeSection');
+    const uploadPage = document.getElementById('uploadPage');
+
+    // --- auth & UI elements (existing) ---
+    const authCard = document.getElementById('authCard'); // (may be null in modified layout)
+    const authTitle = document.getElementById('authTitle');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const profileForm = document.getElementById('profileForm');
+    const showSignup = document.getElementById('showSignup');
+    const showLogin = document.getElementById('showLogin');
+
+    const loginBtn = document.getElementById('loginBtn');
+    const createAccountBtn = document.getElementById('createAccountBtn');
+
+    const loginEmail = document.getElementById('loginEmail');
+    const loginPassword = document.getElementById('loginPassword');
+    const signupEmail = document.getElementById('signupEmail');
+    const signupPassword = document.getElementById('signupPassword');
+    const signupPassword2 = document.getElementById('signupPassword2');
+
+    const userPanel = document.getElementById('userPanel');
+    const profileAvatar = document.getElementById('profileAvatar');
+
+    const modalAvatar = document.getElementById('modalAvatar');
+    const profileModalBackdrop = document.getElementById('profileModalBackdrop');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const modalName = document.getElementById('modalName');
+    const modalEmail = document.getElementById('modalEmail');
+    const modalCourse = document.getElementById('modalCourse');
+    const modalBranch = document.getElementById('modalBranch');
+    const modalYear = document.getElementById('modalYear');
+    const modalPrefs = document.getElementById('modalPrefs');
+    const modalAward = document.getElementById('modalAward');
+    const modalLogoutBtn = document.getElementById('modalLogoutBtn');
+
+    const profileEmail = document.getElementById('profileEmail');
+    const profileCourse = document.getElementById('profileCourse');
+    const profileYear = document.getElementById('profileYear');
+    const profileBranch = document.getElementById('profileBranch');
+    const saveProfileBtn = document.getElementById('saveProfileBtn');
+    const cancelProfileBtn = document.getElementById('cancelProfileBtn');
+
+    const uploadButton = document.getElementById('uploadButton');
+    const uploadCancel = document.getElementById('uploadCancel');
+    const videoUpload = document.getElementById('videoUpload');
+    const videoTitle = document.getElementById('videoTitle');
+    const videoPublic = document.getElementById('videoPublic');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressBar = document.getElementById('progressBar');
+    const progressPercent = document.getElementById('progressPercent');
+
+    const explanationContainer = document.getElementById('explanationContainer');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const clearSearch = document.getElementById('clearSearch');
+    const accountInfo = document.getElementById('accountInfo');
+
+    // --- storage helpers ---
+    function getUsers() { try { return JSON.parse(localStorage.getItem('sp_users') || '{}'); } catch (e) { return {}; } }
+    function setUsers(obj) { localStorage.setItem('sp_users', JSON.stringify(obj)); }
+    function setCurrentUser(email) { localStorage.setItem('sp_currentUser', email); }
+    function getCurrentUser() { return localStorage.getItem('sp_currentUser'); }
+    function clearCurrentUser() { localStorage.removeItem('sp_currentUser'); }
+    function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+
+    // --- simple page router ---
+    function showPage(page) {
+        if (!navHome || !navUpload) return;
+        navHome.classList.remove('active');
+        navUpload.classList.remove('active');
+        if (page === 'home') {
+            homeSection.style.display = '';
+            uploadPage.classList.add('hidden');
+            navHome.classList.add('active');
+        } else if (page === 'upload') {
+            homeSection.style.display = 'none';
+            uploadPage.classList.remove('hidden');
+            navUpload.classList.add('active');
+        }
+    }
+    if (navHome) navHome.addEventListener('click', () => { if (!navHome.classList.contains('active')) showPage('home'); });
+    if (navUpload) navUpload.addEventListener('click', () => {
+        const me = getCurrentUser();
+        if (!me) { alert('Please login to upload.'); return; }
+        showPage('upload');
+    });
+
+    // --- UI toggles for auth forms ---
+    function showSignupForm() { loginForm.classList.add('hidden'); profileForm.classList.add('hidden'); signupForm.classList.remove('hidden'); authTitle.textContent = 'Create Student Account'; }
+    function showLoginForm() { signupForm.classList.add('hidden'); profileForm.classList.add('hidden'); loginForm.classList.remove('hidden'); authTitle.textContent = 'Student Login'; }
+    function showProfileFormFor(email) {
+        signupForm.classList.add('hidden'); loginForm.classList.add('hidden'); profileForm.classList.remove('hidden'); authTitle.textContent = 'Complete Student Profile';
+        profileEmail.value = email; profileCourse.value = ''; profileYear.value = ''; profileBranch.value = '';
+    }
+    showSignup.addEventListener('click', showSignupForm);
+    showLogin.addEventListener('click', showLoginForm);
+
+    // --- account creation / profile ---
+    createAccountBtn.addEventListener('click', () => {
+        const email = signupEmail.value.trim().toLowerCase();
+        const pass = signupPassword.value;
+        const pass2 = signupPassword2.value;
+        if (!validEmail(email)) { alert('Enter a valid email address.'); return; }
+        if (pass.length < 6) { alert('Password must be at least 6 characters.'); return; }
+        if (pass !== pass2) { alert('Passwords do not match.'); return; }
+        const users = getUsers();
+        if (users[email]) { alert('An account with this email already exists. Please login.'); return; }
+        users[email] = { password: pass, createdAt: Date.now(), videos: [] };
+        setUsers(users);
+        showProfileFormFor(email);
+    });
+
+    saveProfileBtn.addEventListener('click', () => {
+        const email = profileEmail.value.trim().toLowerCase();
+        const course = profileCourse.value.trim();
+        const year = profileYear.value;
+        const branch = profileBranch.value.trim();
+        if (!validEmail(email)) { alert('Invalid email'); return; }
+        if (!course) { alert('Please enter your course.'); return; }
+        if (!year) { alert('Please select year of study.'); return; }
+        if (!branch) { alert('Please enter your branch/major.'); return; }
+        const users = getUsers();
+        if (!users[email]) { alert('User not found. Please create an account first.'); showSignupForm(); return; }
+        users[email].profile = { course, year, branch, prefs: [], updatedAt: Date.now() };
+        users[email].videos = users[email].videos || [];
+        setUsers(users);
+        setCurrentUser(email);
+        renderAuthState();
+        showPage('home');
+        renderExplanations();
+    });
+
+    cancelProfileBtn.addEventListener('click', showLoginForm);
+
+    // --- login ---
+    loginBtn.addEventListener('click', () => {
+        const email = loginEmail.value.trim().toLowerCase();
+        const pass = loginPassword.value;
+        if (!validEmail(email)) { alert('Enter a valid email address.'); return; }
+        const users = getUsers();
+        if (!users[email] || users[email].password !== pass) { alert('Invalid credentials.'); return; }
+        if (!users[email].profile) { showProfileFormFor(email); return; }
+        setCurrentUser(email);
+        renderAuthState();
+        showPage('home');
+        renderExplanations();
+    });
+
+    // --- logout ---
+    function doLogout() {
+        clearCurrentUser();
+        hideProfileModal();
+        renderAuthState();
+        renderExplanations();
+        showPage('home');
+    }
+    modalLogoutBtn.addEventListener('click', doLogout);
+
+    // --- profile modal ---
+    profileAvatar.addEventListener('click', () => {
+        const email = getCurrentUser(); if (!email) return;
+        showProfileModal(email);
+    });
+
+    function showProfileModal(email){
+        const users = getUsers(); const user = users[email] || {}; const profile = user.profile || {};
+        modalName.textContent = (email.split('@')[0] || email);
+        modalEmail.textContent = email;
+        modalCourse.textContent = profile.course ? ('Course: ' + profile.course) : 'Course: -';
+        modalBranch.textContent = profile.branch ? ('Branch: ' + profile.branch) : 'Branch: -';
+        modalYear.textContent = profile.year ? ('Year: ' + profile.year) : 'Year: -';
+        modalPrefs.textContent = (profile.prefs && profile.prefs.length) ? ('Preferences: ' + profile.prefs.join(', ')) : 'Preferences: -';
+        modalAvatar.textContent = getInitials(email);
+        modalAward.textContent = 'Award: ' + computeAwardForUser(email).label;
+        profileModalBackdrop.classList.remove('hidden'); profileModalBackdrop.classList.add('modal-backdrop');
+    }
+    closeModalBtn.addEventListener('click', hideProfileModal);
+    profileModalBackdrop.addEventListener('click', (e) => { if (e.target === profileModalBackdrop) hideProfileModal(); });
+    function hideProfileModal(){ profileModalBackdrop.classList.add('hidden'); profileModalBackdrop.classList.remove('modal-backdrop'); }
+
+    function getInitials(email){
+        if (!email) return '?';
+        const name = email.split('@')[0].replace(/[._]/g,' ');
+        const parts = name.split(' ').filter(Boolean);
+        if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+        return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+    }
+
+    // --- auth UI state render (shows/hides separate login page) ---
+    function renderAuthState() {
+        const user = getCurrentUser();
+        if (user) {
+            loginPage.style.display = 'none';
+            headerEl.style.display = '';
+            mainWrapper.style.display = '';
+            userPanel.classList.remove('hidden');
+            profileAvatar.textContent = getInitials(user);
+            accountInfo.textContent = `${user} · ${ (getUsers()[user] && getUsers()[user].profile) ? getUsers()[user].profile.course + ' · Year ' + getUsers()[user].profile.year : '' }`;
+            topNav.style.visibility = 'visible';
+        } else {
+            loginPage.style.display = '';
+            headerEl.style.display = 'none';
+            mainWrapper.style.display = 'none';
+            userPanel.classList.add('hidden');
+            topNav.style.visibility = 'hidden';
+        }
+    }
+
+    // --- IndexedDB for blobs ---
+    const DB_NAME = 'sp_videos_db';
+    const DB_VERSION = 1;
+    const STORE_VIDEOS = 'videos';
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(STORE_VIDEOS)) {
+                    db.createObjectStore(STORE_VIDEOS, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+    async function saveBlobToDB(id, blob) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_VIDEOS, 'readwrite');
+            const store = tx.objectStore(STORE_VIDEOS);
+            store.put({ id, blob, createdAt: Date.now() });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error || new Error('IDB put failed'));
+        });
+    }
+    async function getBlobFromDB(id) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_VIDEOS, 'readonly');
+            const store = tx.objectStore(STORE_VIDEOS);
+            const r = store.get(id);
+            r.onsuccess = () => resolve(r.result ? r.result.blob : null);
+            r.onerror = () => reject(r.error);
+        });
+    }
+
+    // delete blob helper
+    async function deleteBlobFromDB(id) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_VIDEOS, 'readwrite');
+            const store = tx.objectStore(STORE_VIDEOS);
+            const req = store.delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error || new Error('IDB delete failed'));
+        });
+    }
+
+    // --- video metadata helpers ---
+    function saveVideoMetaToUser(email, meta) {
+        const users = getUsers();
+        users[email] = users[email] || { password: '', createdAt: Date.now(), videos: [] };
+        users[email].videos = users[email].videos || [];
+        users[email].videos.unshift(Object.assign({ views: 0, public: true }, meta));
+        setUsers(users);
+    }
+
+    function updateVideoMeta(ownerEmail, id, updater) {
+        const users = getUsers();
+        if (!users[ownerEmail] || !Array.isArray(users[ownerEmail].videos)) return false;
+        const idx = users[ownerEmail].videos.findIndex(v => v.id === id);
+        if (idx === -1) return false;
+        users[ownerEmail].videos[idx] = Object.assign({}, users[ownerEmail].videos[idx], updater);
+        setUsers(users);
+        return true;
+    }
+
+    function removeVideoMeta(ownerEmail, id) {
+        const users = getUsers();
+        if (!users[ownerEmail] || !Array.isArray(users[ownerEmail].videos)) return false;
+        users[ownerEmail].videos = users[ownerEmail].videos.filter(v => v.id !== id);
+        setUsers(users);
+        return true;
+    }
+
+    function getAllVideoMetas() {
+        const users = getUsers();
+        const out = [];
+        Object.keys(users).forEach(email => {
+            const vids = users[email].videos || [];
+            vids.forEach(v => out.push(Object.assign({}, v, { uploader: email, profile: users[email].profile || null })));
+        });
+        out.sort((a,b) => b.createdAt - a.createdAt);
+        return out;
+    }
+
+    // delete video (blob + meta)
+    async function deleteVideo(ownerEmail, id) {
+        try {
+            // try to delete blob (ignore errors)
+            try { await deleteBlobFromDB(id); } catch (e) { /* continue */ }
+            removeVideoMeta(ownerEmail, id);
+            renderExplanations(searchInput.value);
+            alert('Video deleted.');
+        } catch (err) {
+            console.error(err);
+            alert('Failed to delete video.');
+        }
+    }
+
+    // --- awards logic (thresholds requested) ---
+    function computeAwardForUser(email) {
+        const users = getUsers();
+        const user = users[email];
+        if (!user) return { points:0, label:'Learner' };
+        const vids = (user.videos || []);
+        const totalViews = vids.reduce((s,v)=> s + (v.views||0), 0);
+        let label = 'Learner';
+        if (totalViews > 10000) label = 'Lecturer';
+        else if (totalViews > 1000) label = 'Teacher';
+        return { points: totalViews, label, totalViews };
+    }
+
+    // --- render feed with search ---
+    function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    async function renderExplanations(filterText = '') {
+        if (!explanationContainer) return;
+        explanationContainer.innerHTML = '';
+        const list = getAllVideoMetas();
+        const q = (filterText || '').toLowerCase().trim();
+        const me = getCurrentUser();
+        const filtered = list.filter(item => {
+            if (!item.public && item.uploader !== me) return false;
+            if (!q) return true;
+            if ((item.title||'').toLowerCase().includes(q)) return true;
+            if ((item.uploader||'').toLowerCase().includes(q)) return true;
+            if (item.profile) {
+                if ((item.profile.course||'').toLowerCase().includes(q)) return true;
+                if ((item.profile.branch||'').toLowerCase().includes(q)) return true;
+            }
+            return false;
+        });
+        if (!filtered.length) { explanationContainer.innerHTML = '<div style="color:var(--muted)">No explanations found.</div>'; return; }
+
+        for (const item of filtered) {
+            const div = document.createElement('div'); div.classList.add('explanation','card');
+            const award = computeAwardForUser(item.uploader);
+            const meta = document.createElement('div'); meta.style.fontSize='13px'; meta.style.marginBottom='8px';
+            meta.innerHTML = `<strong class="uploader-link" data-email="${escapeHtml(item.uploader)}">${escapeHtml(item.uploader)}</strong> · ${new Date(item.createdAt).toLocaleString()}${item.title?(' · ' + escapeHtml(item.title)) : ''} <span class="badge">${escapeHtml(award.label)}</span> <span class="badge">👁 ${item.views||0}</span>`;
+            div.appendChild(meta);
+
+            const blob = await getBlobFromDB(item.id);
+            if (blob) {
+                const videoEl = document.createElement('video');
+                videoEl.controls = true;
+                videoEl.width = 640;
+                try { videoEl.src = URL.createObjectURL(blob); }
+                catch(e){ const fr = new FileReader(); fr.onload=()=>videoEl.src=fr.result; fr.readAsDataURL(blob); }
+                videoEl.addEventListener('play', () => incrementViewCount(item.uploader, item.id), { once:true });
+                div.appendChild(videoEl);
+            } else {
+                const notice = document.createElement('div'); notice.style.color='var(--muted)'; notice.textContent = 'Video not available (blob missing).';
+                div.appendChild(notice);
+            }
+
+            // controls for uploader: visibility toggle + delete
+            const meNow = getCurrentUser();
+            const controls = document.createElement('div'); controls.className = 'ex-controls';
+            if (meNow === item.uploader) {
+                // visibility button
+                const visBtn = document.createElement('button');
+                visBtn.className = 'btn-visibility';
+                visBtn.textContent = item.public ? 'Make private' : 'Make public';
+                visBtn.addEventListener('click', async () => {
+                    const ok = confirm(`Change visibility to ${item.public ? 'private' : 'public'}?`);
+                    if (!ok) return;
+                    const success = updateVideoMeta(meNow, item.id, { public: !item.public });
+                    if (success) {
+                        renderExplanations(searchInput.value);
+                    } else {
+                        alert('Failed to change visibility.');
+                    }
+                });
+                controls.appendChild(visBtn);
+
+                // delete button
+                const delBtn = document.createElement('button');
+                delBtn.className = 'btn-delete';
+                delBtn.textContent = 'Delete';
+                delBtn.addEventListener('click', async () => {
+                    const ok = confirm('Delete this video? This action cannot be undone.');
+                    if (!ok) return;
+                    await deleteVideo(meNow, item.id);
+                });
+                controls.appendChild(delBtn);
+            }
+
+            // allow others to report or save (placeholder) - keep UI consistent
+            div.appendChild(controls);
+
+            meta.querySelectorAll('.uploader-link').forEach(el => {
+                el.style.cursor='pointer';
+                el.addEventListener('click', () => showProfileModal(el.dataset.email));
+            });
+
+            explanationContainer.appendChild(div);
+        }
+    }
+
+    function incrementViewCount(ownerEmail, id) {
+        const users = getUsers();
+        if (!users[ownerEmail] || !Array.isArray(users[ownerEmail].videos)) return;
+        const vid = users[ownerEmail].videos.find(v => v.id === id);
+        if (!vid) return;
+        vid.views = (vid.views || 0) + 1;
+        setUsers(users);
+        renderExplanations(searchInput.value);
+    }
+
+    // --- upload flow (reads ArrayBuffer -> saves to IndexedDB) ---
+    const MAX_BYTES = 150 * 1024 * 1024;
+    let currentReader = null;
+    uploadCancel.addEventListener('click', () => {
+        if (currentReader) { try{ currentReader.abort(); }catch(e){} currentReader=null; progressWrap.style.display='none'; progressBar.style.width='0%'; progressPercent.textContent='0%'; alert('Upload cancelled.'); }
+        else { videoUpload.value=''; videoTitle.value=''; videoPublic.checked=true; }
+    });
+
+    uploadButton.addEventListener('click', async () => {
+        const user = getCurrentUser();
+        if (!user) { alert('Please login to upload explanations.'); return; }
+        const file = videoUpload.files[0];
+        const title = (videoTitle.value || '').trim();
+        const isPublic = !!videoPublic.checked;
+        if (!file) { alert('Please select a video file to upload.'); return; }
+        if (file.size > MAX_BYTES) { if (!confirm('File size exceeds 150MB. The demo may fail in some browsers. Continue?')) return; }
+
+        progressWrap.style.display = 'flex';
+        progressBar.style.width = '0%';
+        progressPercent.textContent = '0%';
+
+        currentReader = new FileReader();
+        currentReader.onprogress = (e) => { if (e.lengthComputable) { const pct = Math.round((e.loaded / e.total) * 100); progressBar.style.width = pct + '%'; progressPercent.textContent = pct + '%'; } };
+        currentReader.onload = async (e) => {
+            try {
+                const arr = e.target.result;
+                const blob = new Blob([arr], { type: file.type || 'video/mp4' });
+                const id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+                await saveBlobToDB(id, blob);
+                saveVideoMetaToUser(user, { id, title, createdAt: Date.now(), size: file.size, type: file.type || '', public: isPublic, views: 0 });
+                progressBar.style.width='100%'; progressPercent.textContent='100%'; progressWrap.style.display='none'; currentReader=null;
+                videoUpload.value=''; videoTitle.value=''; videoPublic.checked=true;
+                alert('Uploaded and saved to your profile.');
+                showPage('home');
+                renderExplanations(searchInput.value);
+            } catch (err) {
+                console.error(err);
+                alert('Failed to save video. See console for details.');
+                progressWrap.style.display='none'; currentReader=null;
+            }
+        };
+        currentReader.onerror = () => { alert('Failed to read file.'); progressWrap.style.display='none'; currentReader=null; };
+        try { currentReader.readAsArrayBuffer(file); } catch (err) { alert('Reading failed: ' + (err && err.message)); progressWrap.style.display='none'; currentReader=null; }
+    });
+
+    // --- search behavior ---
+    searchBtn.addEventListener('click', () => renderExplanations(searchInput.value));
+    clearSearch.addEventListener('click', () => { searchInput.value=''; renderExplanations(); });
+    searchInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') renderExplanations(searchInput.value); });
+
+    // --- ensure logo containers match the actual image dimensions (no cropping) ---
+    (function fitLogosToImage() {
+        function adjust(containerSelector, imgSelector, maxDim = 240) {
+            const container = document.querySelector(containerSelector);
+            const img = document.querySelector(imgSelector);
+            if (!container || !img) return;
+            function apply() {
+                const w = img.naturalWidth || img.width;
+                const h = img.naturalHeight || img.height;
+                if (!w || !h) return;
+                // use actual image dimensions but cap to maxDim for layout safety
+                const scale = Math.min(1, maxDim / Math.max(w, h));
+                const cw = Math.round(w * scale);
+                const ch = Math.round(h * scale);
+                container.style.width = cw + 'px';
+                container.style.height = ch + 'px';
+                // remove extra padding so image is not visually cropped
+                container.style.padding = '0';
+                container.style.overflow = 'visible';
+                img.style.width = '100%';
+                img.style.height = '100%';
+                img.style.objectFit = 'contain';
+                img.style.display = 'block';
+            }
+            if (img.complete) apply();
+            img.addEventListener('load', apply);
+            window.addEventListener('resize', apply);
+        }
+
+        // .brand .logo used on login side, .branding .logo used in header
+        adjust('.brand .logo', '.brand .logo img', 120);     // allow larger login logo if image is large
+        adjust('.branding .logo', '.branding .logo img', 80); // header logo cap
+    })();
+
+    // --- initialize ---
+    (function init() {
+        renderAuthState();
+        showPage('home');
+        renderExplanations();
+    })();
+</script>
+
+</body>
+</html>
